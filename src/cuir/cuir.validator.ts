@@ -69,12 +69,10 @@ const parseCuir = (cuir: unknown): Cuir => {
     );
 
   if (null === match) {
-    console.log(match);
     throw new Error('Input does not match');
   }
 
   if (undefined === match.groups) {
-    console.log(match.groups);
     throw new Error('Input does not match');
   }
 

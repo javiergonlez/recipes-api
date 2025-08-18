@@ -14,6 +14,7 @@ import { fileTypeFromBuffer } from 'file-type';
 import { ValidationService } from '../uploads/validation.service';
 import { DatabaseService } from '../services/database.service';
 import { UploadedFile } from '../entities/uploaded-file.entity';
+import { base64UrlSafeToBuffer } from '../utils/base64.utils';
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -41,7 +42,7 @@ class PdfService {
       const randomID: UUID = randomUUID();
       const uniqueName: string = randomID;
 
-      const buffer: Buffer = Buffer.from(content, 'base64');
+      const buffer: Buffer = base64UrlSafeToBuffer(content);
       const fileType = await fileTypeFromBuffer(buffer);
       const mimetype: string = fileType?.mime || 'application/pdf';
 
@@ -63,8 +64,7 @@ class PdfService {
         mimetype,
         uploadedAt: uploadedFile.uploadedAt,
       };
-    } catch (error: unknown) {
-      console.log(error);
+    } catch {
       throw new Error('Error uploading PDF. Please try again.');
     }
   }
@@ -104,17 +104,13 @@ class PdfService {
         await this.databaseService.findUploadedFileByContent(item.content);
 
       try {
-        console.log('---------------------------------------------');
         if (uploadedFile) {
-          console.log('COINCIDENCIA EN LA DB');
-          console.log(uploadedFile);
           errors.push({
             content: item.content,
             description: 'PDF already exists in database',
             type: 'duplicate',
           });
         } else {
-          console.log('x NO ESTA EN LA DB');
           const newPdf: UploadResult = await this.uploadPdfFromBase64(
             item.content,
             clientId,
@@ -131,16 +127,13 @@ class PdfService {
             },
           });
         }
-      } catch (error: unknown) {
+      } catch {
         // Error durante el procesamiento
-        const errorMessage: string =
-          error instanceof Error ? error.message : 'Processing failed';
         errors.push({
           content: item.content,
           description: 'Error processing PDF. Please try again.',
           type: 'processing',
         });
-        console.log(errorMessage);
       }
     }
 

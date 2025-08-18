@@ -1,5 +1,5 @@
 {
-  "name": "upload-pdfs",
+  "name": "api-recetas",
   "version": "0.0.1",
   "description": "",
   "author": "",
@@ -32,12 +32,14 @@
     "@types/passport-http-bearer": "^1.0.41",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "express": "^5.1.0",
     "file-type": "^21.0.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
     "passport": "^0.7.0",
     "passport-http-bearer": "^1.0.1",
     "pg": "^8.16.3",
+    "puppeteer": "^24.16.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.25"

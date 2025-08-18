@@ -25,7 +25,7 @@ class FileValidationInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request: FileRequest = context.switchToHttp().getRequest();
     const file: Express.Multer.File | undefined = request.file;
-    console.log(request);
+
     if (!file) {
       throw new BadRequestException('No file uploaded');
     }

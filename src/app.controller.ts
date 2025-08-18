@@ -11,7 +11,6 @@ class AppController {
 
   @Get()
   getHello(): string {
-    console.log('from hello');
     return this.appService.getHello();
   }
 }

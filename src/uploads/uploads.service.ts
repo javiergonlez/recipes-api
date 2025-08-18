@@ -20,6 +20,7 @@ import { fileTypeFromBuffer } from 'file-type';
 import { ValidationService } from './validation.service';
 import { DatabaseService } from '../services/database.service';
 import { UploadedFile } from 'src/entities/uploaded-file.entity';
+import { base64UrlSafeToBuffer } from '../utils/base64.utils';
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -48,7 +49,7 @@ class UploadsService {
       const uniqueName: string = `${uniqueId}.pdf`;
 
       // Decode base64
-      const buffer: Buffer = Buffer.from(content, 'base64'); // 4648 - Standard
+      const buffer: Buffer = base64UrlSafeToBuffer(content);
 
       // Detectar MIME type del buffer
       const fileType: FileTypeResult | undefined =
@@ -74,8 +75,7 @@ class UploadsService {
         mimetype,
         uploadedAt: uploadedFile.uploadedAt,
       };
-    } catch (error: unknown) {
-      console.log(error);
+    } catch {
       throw new Error('Error uploading PDF. Please try again.');
     }
   }
@@ -99,8 +99,7 @@ class UploadsService {
         isValid: this.validationService.validateLink(url),
         uploadedAt: uploadedFile.uploadedAt,
       };
-    } catch (error: unknown) {
-      console.log(error);
+    } catch {
       throw new Error('Error processing link. Please try again.');
     }
   }
@@ -122,8 +121,7 @@ class UploadsService {
         isValid: this.validationService.validateNumber(number),
         uploadedAt: uploadedFile.uploadedAt,
       };
-    } catch (error: unknown) {
-      console.log(error);
+    } catch {
       throw new Error('Error processing CUIR number. Please try again.');
     }
   }
@@ -160,26 +158,20 @@ class UploadsService {
         continue;
       }
 
-      // Since we're now determining type by endpoint, we'll process all items as the same type
-      // This service is now a generic upload service
       try {
-        // For now, we'll just add an error since this service is not meant to be used directly
         errors.push({
           content: item.content,
           description:
             'This service is deprecated. Use specific endpoint services instead.',
           type: 'processing',
         });
-      } catch (error: unknown) {
+      } catch {
         // Error durante el procesamiento
-        const errorMessage: string =
-          error instanceof Error ? error.message : 'Processing failed';
         errors.push({
           content: item.content,
           description: 'Error processing item. Please try again.',
           type: 'processing',
         });
-        console.log(errorMessage);
       }
     }
 
@@ -195,8 +187,9 @@ class UploadsService {
     return response;
   }
 
-  uploadFiles(files: Express.Multer.File[]): void {
-    console.log(files);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  uploadFiles(_files: Express.Multer.File[]): void {
+    // Método para subir archivos - parámetro no utilizado
   }
 }
 

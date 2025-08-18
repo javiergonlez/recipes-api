@@ -9,6 +9,7 @@ import { DatabaseService } from '../services/database.service';
 import { UploadedFile } from '../entities/uploaded-file.entity';
 import { parseCuir, type Cuir } from './cuir.validator';
 import { ConfigService } from '@nestjs/config';
+import { bufferToBase64UrlSafe } from '../utils/base64.utils';
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -26,7 +27,6 @@ class CuirService {
         () => controller.abort(),
         30000,
       ); // 30 segundos timeout
-
       const response: Response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -44,7 +44,7 @@ class CuirService {
 
       const arrayBuffer: ArrayBuffer = await response.arrayBuffer();
       const buffer: Buffer = Buffer.from(arrayBuffer);
-      return buffer.toString('base64');
+      return bufferToBase64UrlSafe(buffer);
     } catch (error) {
       console.error('Error downloading PDF from link:', error);
       return null;
@@ -61,13 +61,9 @@ class CuirService {
     uploadedAt: Date;
   }> {
     try {
-      console.log('Processing CUIR:', cuir);
-      console.log('CUIR length:', cuir.length);
-
       const parsedCuir: Cuir = parseCuir(cuir);
-      console.log('CUIR parsed successfully:', parsedCuir);
 
-      const url: string = `${this.configService.get<string>('CUIR_API_URL')}?cuir=${cuir}`;
+      // const url: string = `${this.configService.get<string>('CUIR_API_URL')}?cuir=${cuir}`;
 
       // fetch(url, {
       //   method: 'POST',
@@ -76,8 +72,6 @@ class CuirService {
       // fetch(url, {
       //   method: 'GET',
       // })
-
-      console.log(url);
 
       const uploadedFile: UploadedFile =
         await this.databaseService.saveUploadedFile({
@@ -88,8 +82,6 @@ class CuirService {
           content: cuir,
           clientId,
         });
-
-      console.log('File saved to database:', uploadedFile);
 
       return {
         cuir,
@@ -184,7 +176,6 @@ class CuirService {
           description: `Error processing CUIR number: ${errorMessage}`,
           type: 'validation',
         });
-        console.log(errorMessage);
       }
     }
 

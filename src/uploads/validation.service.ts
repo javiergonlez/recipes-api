@@ -3,6 +3,7 @@
 import type { UploadItem, UploadType, ValidationResult } from '../types';
 
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { base64UrlSafeToBuffer } from '../utils/base64.utils';
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -25,7 +26,7 @@ class ValidationService {
       return false;
     }
     try {
-      const decoded: Buffer = Buffer.from(content, 'base64');
+      const decoded: Buffer = base64UrlSafeToBuffer(content);
 
       // Verificar que los primeros bytes correspondan a un PDF
       const pdfHeader: string = Buffer.from(decoded.subarray(0, 4)).toString(

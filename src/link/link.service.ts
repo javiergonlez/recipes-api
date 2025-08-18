@@ -8,6 +8,11 @@ import { randomUUID } from 'crypto';
 import { ValidationService } from '../uploads/validation.service';
 import { DatabaseService } from '../services/database.service';
 import { UploadedFile } from '../entities/uploaded-file.entity';
+import {
+  bufferToBase64UrlSafe,
+  base64UrlSafeToBuffer,
+} from '../utils/base64.utils';
+import { BrowserService } from '../services/browser.service';
 
 //---------------------------------------------------------------------------------------------------------------------
 
@@ -26,6 +31,7 @@ class LinkService {
   constructor(
     private readonly validationService: ValidationService,
     private readonly databaseService: DatabaseService,
+    private readonly browserService: BrowserService,
   ) {}
 
   async downloadPdfFromLink(url: string): Promise<string | null> {
@@ -54,6 +60,53 @@ class LinkService {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
+      const contentType = response.headers.get('content-type');
+      // Si es PDF directo, procesar normalmente
+      if (contentType && contentType.includes('application/pdf')) {
+        const arrayBuffer: ArrayBuffer = await response.arrayBuffer();
+        const buffer: Buffer = Buffer.from(arrayBuffer);
+        const base64Content: string = bufferToBase64UrlSafe(buffer);
+        return base64Content;
+      }
+
+      // Si es HTML, verificar si podría generar un PDF
+      if (contentType && contentType.includes('text/html')) {
+        // Verificar si la URL sugiere que podría generar un PDF
+        const urlLower = url.toLowerCase();
+        const pdfKeywords = [
+          'receta',
+          'prescripcion',
+          'pdf',
+          'documento',
+          'reporte',
+          'factura',
+        ];
+        const hasPdfKeywords = pdfKeywords.some((keyword) =>
+          urlLower.includes(keyword),
+        );
+
+        if (hasPdfKeywords) {
+          try {
+            // Intentar generar PDF usando navegador headless
+            const pdfBuffer = await this.browserService.generatePdfFromUrl(url);
+
+            if (pdfBuffer) {
+              const base64Content = bufferToBase64UrlSafe(pdfBuffer);
+              return base64Content;
+            } else {
+              // No se pudo generar PDF con navegador headless
+            }
+          } catch {
+            // Error usando navegador headless
+          }
+        } else {
+          // URL no parece ser para generar PDFs
+        }
+
+        return null;
+      }
+
+      // Para otros tipos de contenido, intentar procesar como PDF
       const arrayBuffer: ArrayBuffer = await response.arrayBuffer();
       const buffer: Buffer = Buffer.from(arrayBuffer);
 
@@ -84,12 +137,9 @@ class LinkService {
       if (pdfHeader !== '%PDF') {
         return null;
       }
-
-      const base64Content: string = buffer.toString('base64');
-
+      const base64Content: string = bufferToBase64UrlSafe(buffer);
       return base64Content;
-    } catch (error: unknown) {
-      console.log(error);
+    } catch {
       return null;
     }
   }
@@ -102,7 +152,7 @@ class LinkService {
     try {
       const fileData: LinkFileData = {
         filename: `link_${Date.now()}`,
-        size: Buffer.from(pdfBase64, 'base64').length,
+        size: base64UrlSafeToBuffer(pdfBase64).length,
         mimetype: 'application/pdf',
         type: 'link',
         content: pdfBase64,
@@ -118,8 +168,7 @@ class LinkService {
         isValid: this.validationService.validateLink(url),
         uploadedAt: uploadedFile.uploadedAt,
       };
-    } catch (error: unknown) {
-      console.log(error);
+    } catch {
       throw new Error('Error processing link. Please try again.');
     }
   }
@@ -201,9 +250,8 @@ class LinkService {
             uploadedAt: linkResult.uploadedAt,
           },
         });
-      } catch (error: unknown) {
+      } catch {
         // Error durante el procesamiento
-        console.log(error);
         errors.push({
           content: item.content,
           description: 'Error processing link. Please try again.',
